@@ -7,3 +7,4 @@ scipy>=1.10
 pytest>=7
 # tensorflow is preinstalled on Colab; uncomment to run locally
 # tensorflow>=2.15
+truststore>=0.9            # OS certificate store, needed for Air4Thai on some machines

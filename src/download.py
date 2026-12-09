@@ -18,6 +18,14 @@ import requests
 
 from src import config
 
+try:
+    # Air4Thai's HTTPS chain misses an intermediate certificate, so plain certifi fails
+    # on some machines. truststore uses the OS certificate store (verification stays on).
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 WX_URL = "https://archive-api.open-meteo.com/v1/archive"
 A4T_URL = "http://air4thai.com/forweb/getHistoryData.php"

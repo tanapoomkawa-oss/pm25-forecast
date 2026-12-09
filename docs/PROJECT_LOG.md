@@ -140,3 +140,51 @@ Cleaning report (`results/cleaning_report.json`):
 ## 2026-12-09 · Handoff to Claude Code
 - Added `CLAUDE.md` with the current state, commands, repo rules and the Phase 3 plan, so work
   can continue in Claude Code from a local clone.
+
+## 2026-12-09 · Local setup check (Claude Code)
+
+- Fresh clone, `pip install -r requirements.txt` + TensorFlow 2.22 (CPU, Windows, Python 3.13,
+  scikit-learn 1.9.1). `pytest`: **4/4 pass**.
+- `build_dataset` + `baselines` reproduce the reference numbers: **random_forest_delta test RMSE
+  6.031, persistence 6.488** (same as the Phase 2 table).
+- Only difference: plain `random_forest` gave 6.47 instead of 6.49. On val, several settings tie
+  within 0.03 RMSE, and the newer scikit-learn picked a different one (100 trees, no depth limit).
+  Neither reference model changes, so the committed Phase 2 outputs are kept as they were.
+- Fixed a bug: `baselines.py` called `plots()` before it was defined, so the script crashed
+  after `main()`. The function now comes before the `__main__` block.
+
+## 2026-12-09 · Air4Thai validation (Phase 1 open item closed)
+
+**Done**
+- Ran only `download_air4thai()`: stations 35t and 36t, 2026-09-24 → 2026-12-08, 1,656 hourly
+  rows each. The API has nothing before 2026-10-01, which matches what we found earlier.
+- Air4Thai's HTTPS certificate chain is incomplete, so Python's default `certifi` check failed.
+  `download.py` now uses `truststore` (the OS certificate store) when it is installed.
+  Verification stays **on**.
+- Reran `build_dataset` → `results/validation_air4thai.json`, figures `05_validation_35t.png`
+  and `05_validation_36t.png`.
+
+**Results** (daily means, 61 overlap days 2026-10-01 → 2026-11-30; our Open-Meteo data ends 11-30)
+
+| | 35t | 36t |
+|---|---|---|
+| station mean (µg/m³) | 17.36 | 13.40 |
+| CAMS mean | 15.15 | 15.15 |
+| bias (CAMS − station) | **−2.20** | **+1.75** |
+| MAE | 4.02 | 4.31 |
+| correlation | **0.29** | **0.13** |
+
+**Checks**
+- The two stations agree with each other: r = 0.79 daily, 0.90 for weekly means. So the low r is
+  not just sensor noise. CAMS does not track the real day-to-day changes in this period
+  (weekly r is −0.04 and −0.30).
+- This is a quiet, low-pollution period (station daily range 9–25 µg/m³, std ≈ 3.5). There is no
+  overlap with any burning season, so we **can't** say how well CAMS gets the Jan–Apr peaks.
+
+**What this means for our results**
+- On average, CAMS matches the sensors in level (bias ±2 µg/m³, within the 4 µg/m³ gap between the
+  two stations).
+- But day-to-day, CAMS is a different signal. Our models learn to forecast **CAMS PM2.5**,
+  not what a Chiang Mai sensor will read. An RMSE of ~6 against CAMS says nothing about the
+  error against stations. We state this as the main limitation in the analysis and video.
+- Next: Phase 3, LSTM.

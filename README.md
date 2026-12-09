@@ -11,7 +11,7 @@ where and why they fail, especially in the January–April burning season.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Scope, data sources, split | ✅ done |
-| 1 | Download raw data, clean, features, EDA | ✅ done on real data (Air4Thai validation pending) |
+| 1 | Download raw data, clean, features, EDA | ✅ done on real data; Air4Thai check: CAMS bias ±2 µg/m³ but daily r only 0.13–0.29 (Oct–Nov 2026) |
 | 2 | Baselines: persistence, curve fitting, Decision Tree / Random Forest | ✅ done; best = RF on day-to-day change, RMSE 6.03 vs persistence 6.49 |
 | 3 | LSTM + parameter tuning | ⏳ next |
 | 4 | Improvement: CNN-LSTM, weather ablation | ⏳ |

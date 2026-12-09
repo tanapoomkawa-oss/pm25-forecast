@@ -1,1 +1,26 @@
-{}
+{
+  "35t": {
+    "days_compared": 61,
+    "period": [
+      "2026-10-01",
+      "2026-11-30"
+    ],
+    "station_mean": 17.36,
+    "model_mean": 15.15,
+    "bias_model_minus_station": -2.2,
+    "mae": 4.02,
+    "correlation": 0.294
+  },
+  "36t": {
+    "days_compared": 61,
+    "period": [
+      "2026-10-01",
+      "2026-11-30"
+    ],
+    "station_mean": 13.4,
+    "model_mean": 15.15,
+    "bias_model_minus_station": 1.75,
+    "mae": 4.31,
+    "correlation": 0.133
+  }
+}

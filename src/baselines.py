@@ -137,10 +137,6 @@ def main():
     return table
 
 
-if __name__ == "__main__":
-    main()
-    plots()
-
 
 def plots():
     from src import eda
@@ -151,3 +147,8 @@ def plots():
     eda.plot_predictions(p, models, "2026-01-01", "2026-05-15",
                          config.FIG_DIR / "07_test_burning_zoom.png",
                          "Burning season 2026 (test): the plain forest can't go above ~56")
+
+
+if __name__ == "__main__":
+    main()
+    plots()
