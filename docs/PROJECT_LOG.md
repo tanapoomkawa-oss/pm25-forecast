@@ -76,3 +76,63 @@ data, so we quantify how it differs from the Air4Thai sensors and report it as a
   - ablation: the tree models again with PM2.5-only features (no weather)
   - saves tuning tables, test predictions and feature importances to `results/`
 - Smoke test on synthetic data: runs end to end. (Synthetic numbers aren't results and aren't kept.)
+
+## 2026-12-09 · Phase 1 run on REAL data
+
+Only the Open-Meteo bundle reached the workspace. The Air4Thai bundle didn't land in Downloads
+(Chrome probably blocked the second automatic download), so **validation is still to do**.
+
+Cleaning report (`results/cleaning_report.json`):
+
+| Step | Count |
+|---|---|
+| raw hourly rows | 37,248 (2022-09-01 → 2026-11-30) |
+| duplicate timestamps | 0 |
+| missing hours (grid gaps) | 0 |
+| out-of-range PM2.5 | 0 |
+| single-hour spikes removed (Hampel) | 116 (0.3 %) |
+| short gaps (≤ 3 h) filled | 73 |
+| hours still missing | 43 |
+| days | 1,552; none dropped for < 18 valid hours |
+| rows per split | train 725 · val 365 · test 365 |
+
+**Checks**
+- The spikes look like model artefacts: one hour jumps far above both neighbours, e.g.
+  2023-03-30 18:00 = 121 while the hours around it are 64–86. The highest raw hour (149.5,
+  2026-04-17) was kept, so real peaks survive the filter.
+- Daily PM2.5: mean 21.7, max 99.4 µg/m³; 127 days are above the Thai standard (37.5).
+- Yearly peaks: 2023 = 68.5, 2024 = 47.5, 2025 = 91.2, 2026 = 99.4. **The test year has
+  higher peaks than anything in training.** This matters for the tree models (see below).
+- One odd day: late Dec 2022 has a daily mean of 0.7. Kept for now; it's a possible model artefact.
+
+## 2026-12-09 · Phase 2 results on REAL data (test year Sep 2025 → Aug 2026)
+
+| Model | RMSE | MAE | R² | RMSE burning | RMSE other |
+|---|---|---|---|---|---|
+| **random_forest_delta** | **6.03** | **4.01** | **0.829** | **8.64** | 4.20 |
+| decision_tree_delta | 6.28 | 4.25 | 0.814 | 8.90 | 4.48 |
+| persistence (tomorrow = today) | 6.49 | 4.42 | 0.802 | 9.17 | 4.64 |
+| random_forest | 6.49 | 4.23 | 0.801 | 9.58 | 4.23 |
+| random_forest_pm25_only | 6.53 | 4.25 | 0.799 | 9.57 | 4.33 |
+| decision_tree_pm25_only | 6.64 | 4.43 | 0.793 | 9.46 | 4.67 |
+| decision_tree | 7.81 | 4.91 | 0.713 | 11.91 | 4.62 |
+| curve_fit_seasonal | 10.08 | 6.52 | 0.521 | 15.89 | 5.28 |
+
+**Findings (for the analysis section)**
+1. **Persistence is hard to beat.** Tomorrow's PM2.5 is mostly today's PM2.5
+   (`pm25_lag0` has 80–84 % of the tree importance).
+2. **Trees can't extrapolate.** A tree predicts averages of training targets, so it can't
+   go above the training maximum (68.5). On the 2026 test peaks (~99) the plain forest stops
+   at ~56: see `results/figures/07_test_burning_zoom.png`. On the top 5 % of days its RMSE is
+   19.6, against 15.6 for persistence.
+3. **Fix: predict the change, not the level.** Training on (tomorrow − today) and adding
+   today back removes the cap (max prediction 93). It is the best model so far: 7 % lower
+   RMSE than persistence and 6 % lower in the burning season. This counts for the
+   "add other techniques to improve" rubric row.
+4. **Weather helps only a little** for the plain forest (6.49 vs 6.53 without weather).
+   We'll check this again with the LSTM.
+5. **The seasonal curve alone is weak** (R² 0.52). Season sets the level, but not day-to-day changes.
+6. **All models lag one day behind sudden jumps** (see the zoom plot). The LSTM and CNN-LSTM
+   should be judged on whether they reduce this lag.
+
+**Next:** Phase 3, LSTM + tuning. Retry the Air4Thai download for validation.

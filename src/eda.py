@@ -93,3 +93,19 @@ def plot_validation(compare, station, path=None):
     axes[1].set_title(f"r = {r:.2f}")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
     return path
+
+
+def plot_predictions(preds, models, start=None, end=None, path=None, title=None):
+    """Actual vs predicted on the test set (optionally zoomed to a date range)."""
+    path = path or config.FIG_DIR / "06_test_predictions.png"
+    p = preds.loc[start:end]
+    fig, ax = plt.subplots(figsize=(13, 4))
+    ax.plot(p.index, p["actual"], color="black", lw=1.6, label="actual")
+    for m in models:
+        ax.plot(p.index, p[m], lw=1, label=m)
+    ax.axhline(THAI_STANDARD, ls="--", color="#c0392b", lw=1)
+    ax.set_ylabel("PM2.5 tomorrow (µg/m³)")
+    ax.set_title(title or "Test set: actual vs predicted")
+    ax.legend(ncol=len(models) + 1, fontsize=9)
+    fig.tight_layout(); fig.savefig(path); plt.close(fig)
+    return path

@@ -11,9 +11,9 @@ where and why they fail, especially in the January–April burning season.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Scope, data sources, split | ✅ done |
-| 1 | Download raw data, clean, features, EDA | ✅ code done and tested; run notebook 01 in Colab |
-| 2 | Baselines: persistence, curve fitting, Decision Tree / Random Forest | ⏳ next |
-| 3 | LSTM + parameter tuning | ⏳ |
+| 1 | Download raw data, clean, features, EDA | ✅ done on real data (Air4Thai validation pending) |
+| 2 | Baselines: persistence, curve fitting, Decision Tree / Random Forest | ✅ done; best = RF on day-to-day change, RMSE 6.03 vs persistence 6.49 |
+| 3 | LSTM + parameter tuning | ⏳ next |
 | 4 | Improvement: CNN-LSTM, weather ablation | ⏳ |
 | 5 | Results analysis | ⏳ |
 | 6 | Video | ⏳ |

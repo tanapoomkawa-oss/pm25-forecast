@@ -116,6 +116,19 @@ def main():
                 importances[name] = pd.Series(m.feature_importances_, index=cols) \
                     .sort_values(ascending=False).round(4).to_dict()
 
+        # Improvement: predict the CHANGE (tomorrow - today), then add today back.
+        # A tree can only output values it saw in training (train max ~68 ug/m3),
+        # so it can't reach the 2026 peaks (~99). Predicting the change removes that cap.
+        name = label + "_delta"
+        dparts = {k: v.assign(target=v["target"] - v["pm25_lag0"]) for k, v in parts.items()}
+        best, _ = tune(make, grid, dparts, cols_all, name)
+        m = make(**best).fit(tr[cols_all], dparts["train"]["target"])
+        record(name, va["pm25_lag0"].values + m.predict(va[cols_all]),
+               te["pm25_lag0"].values + m.predict(te[cols_all]), best,
+               "target = change from today; prediction = today + change")
+        importances[name] = pd.Series(m.feature_importances_, index=cols_all) \
+            .sort_values(ascending=False).round(4).to_dict()
+
     preds.to_csv(config.RESULTS_DIR / "predictions_test_baselines.csv")
     (config.RESULTS_DIR / "feature_importance.json").write_text(json.dumps(importances, indent=2))
     (config.RESULTS_DIR / "baselines_summary.json").write_text(json.dumps(summary, indent=2))
@@ -126,3 +139,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+    plots()
+
+
+def plots():
+    from src import eda
+    p = pd.read_csv(config.RESULTS_DIR / "predictions_test_baselines.csv",
+                    index_col=0, parse_dates=True)
+    models = ["persistence", "random_forest", "random_forest_delta"]
+    eda.plot_predictions(p, models)
+    eda.plot_predictions(p, models, "2026-01-01", "2026-05-15",
+                         config.FIG_DIR / "07_test_burning_zoom.png",
+                         "Burning season 2026 (test): the plain forest can't go above ~56")
