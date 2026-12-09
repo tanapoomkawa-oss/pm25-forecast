@@ -110,6 +110,13 @@ def nb02():
              "    display(Image(f'results/figures/{f}.png'))"),
         md("## 4. Ablation: does weather help?\nBest deep model (chosen on val), retrained with PM2.5 + calendar only."),
         code("from src import ablation\nabl = ablation.main()"),
+        md("## 4b. Seed check (optional, ~15 min)\n"
+           "Retrains every final deep setting with seeds 1-5. A check only: nothing is chosen "
+           "from it. It shows the LSTM win is not seed luck."),
+        code("RUN_SEEDS = False\nimport pandas as pd\nif RUN_SEEDS:\n    from src import robustness\n"
+             "    robustness.main()\n"
+             "pd.read_csv('results/seed_robustness.csv').groupby('model')[['val_rmse', 'test_rmse']]"
+             ".agg(['mean', 'std', 'min', 'max']).round(2)"),
         md("## 5. Final comparison on the test year\n"
            "- `rmse_top5pct`: the 5 % highest-PM2.5 days\n"
            "- `max_pred`: can the model reach the 2026 peak (99.4)? Training max was 68.5\n"

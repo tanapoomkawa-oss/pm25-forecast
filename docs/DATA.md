@@ -28,6 +28,12 @@ hourly maximum was 66 µg/m³. Real Chiang Mai stations often read well above 10
 haze days, so CAMS probably **underestimates the peaks**. We measure this against Air4Thai
 in `results/validation_air4thai.json` (bias, MAE, correlation) and discuss it in the results.
 
+**Measured (2026-12-09, 61 days, 2026-10-01 → 11-30):** CAMS − station bias −2.2 (35t) and +1.75
+(36t) µg/m³, MAE ≈ 4, but daily correlation only 0.29 and 0.13, while the two stations agree
+with each other (r = 0.79). In this quiet period CAMS gets the level right but not the
+day-to-day changes. There is no overlap with a burning season yet, so the peak bias is still
+unmeasured.
+
 ## Processing steps (src/clean.py)
 
 1. Remove duplicate timestamps

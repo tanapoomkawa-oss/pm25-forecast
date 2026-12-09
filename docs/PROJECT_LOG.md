@@ -300,3 +300,90 @@ today to tomorrow (≥ +6.1), the share of the rise the model predicted (persist
   0.17 vs 0.08) and nothing on test.
 
 **Next:** Phase 5 analysis notes, notebook 02 for the group.
+
+## 2026-12-09 · Phase 5: analysis notes (for the report and video)
+
+Numbers are from `results/final_comparison.csv` (seed-42 final models, test scored once) and
+`results/seed_robustness.csv` (seeds 1–5, check only).
+
+**1. Do the deep models beat persistence and random_forest_delta? Partly. Only the plain LSTM, but
+that win is robust.**
+- LSTM (level): test RMSE **5.84** vs RF delta 6.03 (−3 %) and persistence 6.49 (−10 %). All 6 seeds
+  are between 5.73 and 5.86. The gain is in the burning season (8.24 vs 8.64 / 9.17) and on the top
+  5 % days (15.0 vs 16.45 / 15.58). In the other months it ties RF delta (4.19 vs 4.20), and its MAE
+  is slightly worse (4.11 vs 4.01). So the LSTM wins on the **big errors on haze days**, not on
+  ordinary days.
+- The other deep models (LSTM delta, CNN-LSTM, CNN-LSTM delta) beat persistence on average over
+  seeds (6.15–6.28), but **not** RF delta. With seed 42 they even lose to persistence (6.71–6.85).
+- Why the LSTM can win: it reads the last 14 days as a sequence, so it sees the shape of a build-up
+  (several rising days with calm, dry weather), not just today's level. Its Dense output is linear,
+  so it isn't capped at the training max the way the trees are.
+- Why the bigger and "smarter" versions don't help: there are only **718 training windows**, with
+  two burning seasons. The Conv1D adds parameters and seed variance (val sd 0.17 vs 0.08) without
+  adding information. Our likely explanation for why the delta target hurts the LSTM (we haven't
+  tested it): the change is a noisy, near-zero signal, and the level model already gets the
+  "today + something" shape from its input, so the delta trick's main benefit (removing the
+  tree's cap) isn't needed.
+- Tuning caveat: on val, the best settings of all four deep models are within ~0.16 RMSE, about
+  the size of seed noise (sd 0.04–0.17). A single-seed val score is a weak guide for choosing between
+  them, which is why the seed check was needed. Future work: average several seeds per setting
+  during tuning, or use a seed ensemble.
+
+**2. Do they reduce the one-day lag on sudden jumps? Somewhat, but they don't remove it.**
+- On the 37 days with the biggest rise (≥ +6.1 µg/m³ from today to tomorrow), the LSTM predicted
+  **25 %** of the rise on average, against 4 % for RF delta and 0 % for persistence. Its RMSE on those
+  days is 11.9 vs 13.6 (RF delta) and 13.1 (persistence).
+- The LSTM also sees some drops coming. On 2026-04-18 (today 78.4, actual 52.5) it predicted 43.3,
+  while persistence said 78.4 and RF delta stayed high.
+- But all models are still mostly "today + a correction". The correlation of the LSTM prediction
+  with *today* is 0.97, higher than with *tomorrow* (0.92). The biggest jump of the year is missed
+  by every model: on 2026-04-16 the actual was 99.4 after 59.0 today, and the LSTM said 61.9 (RF
+  delta 57.6). Then it says 94.7 one day late. Figure 08 shows this lag at every big peak.
+- A one-day-ahead model can't see a fire or a wind change that hasn't happened yet. The
+  information that would cut the lag (fire hotspot counts, tomorrow's *forecast* weather) is not
+  in our inputs.
+
+**3. Can they reach the 2026 peaks (train max 68.5, test max 99.4)?**
+- Only after the fact. Five test days are above 68.5. The LSTM predicted above 68.5 on only 2 days,
+  and its 94.7 maximum came on 04-17, the day after the 99.4 peak (actual 78.4). RF delta (93.4)
+  and persistence (99.4) reach high values the same way: by copying a high "today".
+- So the LSTM is not capped like the plain trees (max 55.9). It can output values above anything
+  in training. But no model *forecasts* a never-seen peak before it starts.
+- Peaks can still break a network. The seed-42 CNN-LSTM never went above 61.6, because it
+  saturated once today's input was above the training range. With other seeds it reached ~80. A
+  test year more extreme than training is the hardest case for every model here.
+
+**4. Does weather help? A little, and only for the LSTM.**
+- Trees: RF 6.49 with weather vs 6.53 without, about the same.
+- LSTM: 5.84 vs 6.17 (seed mean 5.81 vs 5.98). The gain is in the burning season (8.24 vs 9.01) and
+  on the big rises: with weather the LSTM predicts 25 % of the rise, without it only 5 %. Weather
+  (calm wind, low humidity, no rain) seems to be how the LSTM anticipates build-ups.
+- CNN-LSTM: no gain (seed mean 6.21 with weather vs 6.08 without).
+- Conclusion: today's PM2.5 history carries most of the signal. Today's *daily-mean* weather is a
+  weak proxy for tomorrow's dispersion conditions. Tomorrow's forecast weather would likely help
+  more.
+
+**5. Limitation: CAMS model data vs real stations**
+- Everything above forecasts **Open-Meteo CAMS** PM2.5, a model product, not a sensor reading.
+- Against Air4Thai stations (Oct–Nov 2026, 61 days), CAMS has a small mean bias (−2.2 / +1.75 µg/m³)
+  but a daily correlation of only 0.29 (35t) and 0.13 (36t). The two stations agree with each other
+  (r = 0.79).
+- So our RMSE of 5.8 is the error in forecasting CAMS. The error against what a Chiang Mai sensor
+  will read is unknown and probably larger. The overlap has no burning season, so we can't say
+  whether CAMS under- or over-estimates the real haze peaks (DATA.md expected CAMS to be too low).
+- Fix (future work): when Air4Thai covers the 2027 burning season, train and test on station data,
+  or use CAMS as one input next to station history.
+
+**Top findings for the video**
+1. Persistence is a strong baseline (R² 0.80). Every model is "today + a correction".
+2. Trees can't go above their training data. The 2026 peaks (99) are far above the training max
+   (68.5), and predicting the change fixes this for trees.
+3. The LSTM is the best model: RMSE 5.84, −10 % vs persistence, −3 % vs RF delta, robust over 6
+   seeds. It gains most on haze days and peaks.
+4. Deeper isn't better: CNN-LSTM and the delta LSTM don't beat RF delta. There are too few burning
+   seasons to train extra layers.
+5. The one-day lag is reduced (25 % of big rises predicted vs 4 %) but not removed. Sudden peaks
+   are still caught one day late.
+6. Our data is model data. It matches stations on average but not day to day (r ≈ 0.1–0.3).
+
+**Next:** Phase 6, video.

@@ -15,7 +15,7 @@ where and why they fail, especially in the January–April burning season.
 | 2 | Baselines: persistence, curve fitting, Decision Tree / Random Forest | ✅ done; best = RF on day-to-day change, RMSE 6.03 vs persistence 6.49 |
 | 3 | LSTM + parameter tuning | ✅ done; 108-run grid, LSTM (level) test RMSE 5.84 vs RF delta 6.03, persistence 6.49 |
 | 4 | Improvement: CNN-LSTM, weather ablation | ✅ done; CNN-LSTM no better than LSTM, weather helps the LSTM a little (5.84 vs 6.17), seed check confirms LSTM win |
-| 5 | Results analysis | ⏳ |
+| 5 | Results analysis | ✅ done; see Phase 5 entry in the project log |
 | 6 | Video | ⏳ |
 
 The full history is in [`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md).
@@ -24,6 +24,8 @@ The full history is in [`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md).
 
 1. Open `notebooks/01_data_pipeline.ipynb` in Colab (File → Open notebook → GitHub).
 2. Run all cells. The notebook clones this repo, downloads the raw data, cleans it and saves the figures.
+3. Open `notebooks/02_models.ipynb` for baselines, LSTM, CNN-LSTM, ablation and the final table.
+   By default it reuses the saved grid-search tables (`RUN_GRID = False`), so it only takes minutes.
 
 Run locally instead:
 
