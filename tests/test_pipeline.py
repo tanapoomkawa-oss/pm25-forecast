@@ -77,3 +77,27 @@ def test_split_is_chronological_and_disjoint(fake_raw):
     assert parts["train"].index.max() < parts["val"].index.min()
     assert parts["val"].index.max() < parts["test"].index.min()
     assert all(len(p) > 300 for p in parts.values())
+
+
+def test_lstm_windows_no_leakage(fake_raw):
+    """Each window ends on 'today'; the target is tomorrow; scalers use train only."""
+    pytest.importorskip("tensorflow")
+    from src.lstm import SeqData
+    _, daily, _ = clean.build_daily()
+    feat = features.make_features(daily)
+    parts = features.split(feat)
+    for target in ("level", "delta"):
+        d = SeqData(feat, 7, target=target)
+        te = d.sets["test"]
+        assert te["dates"].equals(parts["test"].index)          # same dates as baselines
+        i = 10
+        day = te["dates"][i]
+        # last step of the window = today's scaled PM2.5, first step = 6 days earlier
+        assert te["X"][i, -1, 0] == pytest.approx(d.x_scaled.loc[day, "pm25_lag0"])
+        assert te["X"][i, 0, 0] == pytest.approx(
+            d.x_scaled.loc[day - pd.Timedelta(days=6), "pm25_lag0"])
+        assert te["actual"][i] == pytest.approx(daily.loc[day + pd.Timedelta(days=1), "pm25"])
+        # inverse transform of the true scaled target gives back tomorrow's PM2.5
+        assert d.to_pm25("test", te["y"])[i] == pytest.approx(te["actual"][i], rel=1e-4)
+        # scaler fitted on train only: train inputs lie in [0, 1]
+        assert d.sets["train"]["X"].min() >= 0 and d.sets["train"]["X"].max() <= 1 + 1e-6

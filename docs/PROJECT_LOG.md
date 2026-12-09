@@ -188,3 +188,49 @@ Cleaning report (`results/cleaning_report.json`):
   not what a Chiang Mai sensor will read. An RMSE of ~6 against CAMS says nothing about the
   error against stations. We state this as the main limitation in the analysis and video.
 - Next: Phase 3, LSTM.
+
+## 2026-12-09 · Phase 3: LSTM + tuning
+
+**Done**
+- `src/lstm.py`: windows of W days → tomorrow's PM2.5. Each day in the window has today's PM2.5,
+  the 7 weather columns and the target-day calendar (doy sin/cos, burning flag). The window
+  replaces the hand-made lags. MinMax scalers are fitted on train only. Keras `LSTM(units) →
+  Dropout → Dense(1)`, Adam, MSE, batch 32, up to 300 epochs, early stopping on val loss
+  (patience 20, best weights kept). Seed 42 with deterministic ops: the same run twice gives the
+  same RMSE.
+- Windows may start in the previous split (inputs are past days only), but every target day is
+  inside its split. Val and test are scored on **exactly the same 365 + 365 dates as the
+  baselines** (asserted in code). New test `test_lstm_windows_no_leakage`: **5/5 tests pass**.
+- Two target versions, like the trees: `lstm` (level) and `lstm_delta` (change, then add today).
+- Grid on val: window {3, 7, 14} × units {16, 32, 64} × lr {1e-2, 1e-3, 1e-4} × dropout {0, 0.2}
+  = 54 settings × 2 targets = 108 trainings (≈ 1 h on CPU). → `results/tuning_lstm.csv`,
+  `figures/lstm_tuning.png`, loss curves `figures/lstm_level_loss.png`, `lstm_delta_loss.png`.
+
+**Tuning results (val)**
+- Best level: window 14, 64 units, lr 1e-2, dropout 0.2 → **val RMSE 5.47** (stopped at
+  epoch 113, best epoch 93).
+- Best delta: window 7, 16 units, lr 1e-2, dropout 0.2 → **val RMSE 5.42**.
+- For comparison, on val: random_forest_delta 5.86, persistence 6.18.
+- Learning rate matters most: 1e-4 is clearly too slow (median val RMSE 6.27 for level), while
+  1e-3 and 1e-2 are close. Window, units and dropout change val RMSE by only ~0.1, which is about
+  the size of seed noise (seeds 1–5: level 5.62 ± 0.07, delta 5.49 ± 0.04).
+
+**Test (scored once)**
+
+| Model | RMSE | MAE | R² | RMSE burning | RMSE other | RMSE top 5 % | max pred |
+|---|---|---|---|---|---|---|---|
+| **lstm (level)** | **5.84** | 4.11 | **0.84** | **8.24** | 4.19 | **15.00** | 94.7 |
+| random_forest_delta | 6.03 | 4.01 | 0.83 | 8.64 | 4.20 | 16.45 | 93.4 |
+| persistence | 6.49 | 4.42 | 0.80 | 9.17 | 4.64 | 15.58 | 99.4 |
+| lstm_delta | 6.77 | 4.41 | 0.78 | 9.99 | 4.40 | 20.20 | 82.0 |
+
+- The LSTM (level) beats both references overall (−3 % vs RF delta, −10 % vs persistence) and in
+  the burning season. It is also the first model better than persistence on the top 5 % days.
+- Unlike the trees, the delta version is **worse** for the LSTM. A Dense output is linear and
+  not capped at the training max, so the LSTM level model can reach 94.7 without the delta trick.
+  On val the two versions tie (5.47 vs 5.42), so on test this may be partly seed luck. To be
+  checked with other seeds in Phase 4.
+- MAE: RF delta is still slightly lower (4.01 vs 4.11), so the LSTM's gain comes from the big
+  errors on peak days, not typical days.
+
+**Next:** CNN-LSTM, weather ablation, seed robustness, final comparison.
