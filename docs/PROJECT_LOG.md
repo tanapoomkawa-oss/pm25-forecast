@@ -52,3 +52,27 @@ data, so we quantify how it differs from the Air4Thai sensors and report it as a
       `results/` and paste the cleaning-report numbers here
 - [ ] Check the validation numbers (CAMS vs Air4Thai bias) once real data is in
 - [ ] Fill in team names in `docs/RUBRIC.md`
+
+## 2026-12-09 · Repo on GitHub + raw data downloaded
+
+- Pushed to `tanapoomkawa-oss/pm25-forecast` (private).
+- The private repo can't be cloned in Colab without a token, so the raw data was fetched in a
+  browser using the same requests as `src/download.py`, and saved as two bundles:
+  - `pm25_openmeteo_raw_bundle.json`: 10 chunks (air quality + weather × 5 periods),
+    2022-09-01 → 2026-11-30, 37,248 hours, **0 missing PM2.5 values**
+  - `pm25_air4thai_raw_bundle.json`: stations 35t and 36t, 2026-10-01 → 2026-12-08,
+    1,656 hours each (1 and 2 missing values)
+- `src/unbundle.py` splits a bundle back into the per-chunk files in `data/raw/`.
+
+## 2026-12-09 · Phase 2: baseline code
+
+- `src/metrics.py`: RMSE / MAE / R², also split into burning season vs other months.
+  Every run is appended to `results/experiments.csv`.
+- `src/baselines.py`:
+  1. persistence (tomorrow = today)
+  2. seasonal curve fit (3 sine/cosine harmonics of day-of-year, `scipy.optimize.curve_fit`)
+  3. Decision Tree, grid search on val over max_depth × min_samples_leaf (32 settings)
+  4. Random Forest, grid search on val over n_estimators × max_depth × min_samples_leaf (24 settings)
+  - ablation: the tree models again with PM2.5-only features (no weather)
+  - saves tuning tables, test predictions and feature importances to `results/`
+- Smoke test on synthetic data: runs end to end. (Synthetic numbers aren't results and aren't kept.)
