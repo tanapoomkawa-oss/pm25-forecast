@@ -136,3 +136,7 @@ Cleaning report (`results/cleaning_report.json`):
    should be judged on whether they reduce this lag.
 
 **Next:** Phase 3, LSTM + tuning. Retry the Air4Thai download for validation.
+
+## 2026-12-09 · Handoff to Claude Code
+- Added `CLAUDE.md` with the current state, commands, repo rules and the Phase 3 plan, so work
+  can continue in Claude Code from a local clone.
