@@ -78,6 +78,57 @@ def nb01():
     nbf.write(nb, HERE / "01_data_pipeline.ipynb")
 
 
+def nb02():
+    md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
+    cells = [
+        md("# 02 · Models: baselines → LSTM → CNN-LSTM → comparison\n"
+           "**Project:** Forecasting tomorrow's PM2.5 in Chiang Mai\n\n"
+           "Covers the **Technique**, **Tuning** and **Analysis** rows of the rubric.\n"
+           "Same chronological split for every model: train Sep 2022–Aug 2024, "
+           "val Sep 2024–Aug 2025, test Sep 2025–Aug 2026. Tune on val, score test once."),
+        code(SETUP + "\n!pip install -q tensorflow"),
+        md("## 0. Build the dataset (Phase 1)\nUses the raw JSON already in `data/raw/`."),
+        code("from src import build_dataset\n_ = build_dataset.main()"),
+        md("## 1. Baselines (Phase 2)\nPersistence, seasonal curve fit, Decision Tree, Random Forest, "
+           "and the tree models trained on the day-to-day change (`_delta`)."),
+        code("from src import baselines\nbaselines.main(); baselines.plots()"),
+        md("## 2. LSTM + grid search (Phase 3)\n"
+           "Grid: window {3, 7, 14} × units {16, 32, 64} × learning rate {1e-2, 1e-3, 1e-4} × "
+           "dropout {0, 0.2}, for two targets (level and change) = 108 trainings.\n\n"
+           "**`RUN_GRID = False`** reuses the saved tuning table (`results/tuning_lstm.csv`) and only "
+           "retrains the two best settings (a few minutes). Set it to `True` to redo the full "
+           "search (about 1 h on CPU)."),
+        code("RUN_GRID = False\nfrom src import lstm\ntable, summary = lstm.main(grid=RUN_GRID)\n"
+             "table.groupby('target').head(5)"),
+        code("from IPython.display import Image, display\n"
+             "for f in ['lstm_tuning', 'lstm_level_loss', 'lstm_delta_loss']:\n"
+             "    display(Image(f'results/figures/{f}.png'))"),
+        md("## 3. CNN-LSTM (Phase 4)\nConv1D (32 filters, kernel 3) in front of the LSTM, same grid."),
+        code("from src import cnn_lstm\ntable_c, summary_c = cnn_lstm.main(grid=RUN_GRID)\n"
+             "table_c.groupby('target').head(5)"),
+        code("for f in ['cnn_lstm_tuning', 'cnn_lstm_level_loss', 'cnn_lstm_delta_loss']:\n"
+             "    display(Image(f'results/figures/{f}.png'))"),
+        md("## 4. Ablation: does weather help?\nBest deep model (chosen on val), retrained with PM2.5 + calendar only."),
+        code("from src import ablation\nabl = ablation.main()"),
+        md("## 5. Final comparison on the test year\n"
+           "- `rmse_top5pct`: the 5 % highest-PM2.5 days\n"
+           "- `max_pred`: can the model reach the 2026 peak (99.4)? Training max was 68.5\n"
+           "- `rise_captured_pct`: on the 10 % biggest day-to-day rises, how much of the rise "
+           "was predicted (persistence = 0 %)"),
+        code("from src import compare\nt, info = compare.main()\nprint(info)\nt.round(2)"),
+        code("for f in ['08_test_burning_zoom_deep', '09_rmse_by_season', '05_validation_35t']:\n"
+             "    display(Image(f'results/figures/{f}.png'))"),
+        md("## 6. Notes\nThe numbers and their explanation are in `docs/PROJECT_LOG.md` (Phase 3–5 entries). "
+           "Retraining on Colab can differ slightly from the logged run (different CPU/GPU and "
+           "library versions), but the ranking should hold."),
+    ]
+    nb = nbf.v4.new_notebook(cells=cells)
+    nb.metadata["colab"] = {"provenance": []}
+    nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3"}
+    nbf.write(nb, HERE / "02_models.ipynb")
+
+
 if __name__ == "__main__":
     nb01()
+    nb02()
     print("written")

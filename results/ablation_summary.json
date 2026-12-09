@@ -1,0 +1,78 @@
+{
+  "best_on_val": {
+    "base_model": "cnn_lstm",
+    "base_val_rmse": 5.312,
+    "params": {
+      "window": 14,
+      "units": 64,
+      "lr": 0.01,
+      "dropout": 0.0
+    },
+    "ablation_model": "cnn_lstm_pm25_only",
+    "seed_check_val": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "val_rmse": [
+        5.76,
+        5.823,
+        5.793,
+        5.748,
+        5.837
+      ],
+      "mean": 5.792,
+      "std": 0.034
+    },
+    "rmse": 5.899,
+    "mae": 3.926,
+    "r2": 0.836,
+    "rmse_burning": 8.421,
+    "mae_burning": 5.735,
+    "r2_burning": 0.669,
+    "rmse_other": 4.137,
+    "mae_other": 3.04,
+    "r2_other": 0.682
+  },
+  "lstm_level": {
+    "base_model": "lstm",
+    "base_val_rmse": null,
+    "params": {
+      "window": 14,
+      "units": 64,
+      "lr": 0.01,
+      "dropout": 0.2
+    },
+    "ablation_model": "lstm_pm25_only",
+    "seed_check_val": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "val_rmse": [
+        5.806,
+        5.632,
+        5.606,
+        5.678,
+        5.63
+      ],
+      "mean": 5.671,
+      "std": 0.071
+    },
+    "rmse": 6.168,
+    "mae": 4.146,
+    "r2": 0.821,
+    "rmse_burning": 9.005,
+    "mae_burning": 6.247,
+    "r2_burning": 0.621,
+    "rmse_other": 4.117,
+    "mae_other": 3.117,
+    "r2_other": 0.685
+  }
+}

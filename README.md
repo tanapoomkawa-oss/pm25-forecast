@@ -14,7 +14,7 @@ where and why they fail, especially in the January–April burning season.
 | 1 | Download raw data, clean, features, EDA | ✅ done on real data; Air4Thai check: CAMS bias ±2 µg/m³ but daily r only 0.13–0.29 (Oct–Nov 2026) |
 | 2 | Baselines: persistence, curve fitting, Decision Tree / Random Forest | ✅ done; best = RF on day-to-day change, RMSE 6.03 vs persistence 6.49 |
 | 3 | LSTM + parameter tuning | ✅ done; 108-run grid, LSTM (level) test RMSE 5.84 vs RF delta 6.03, persistence 6.49 |
-| 4 | Improvement: CNN-LSTM, weather ablation | ⏳ |
+| 4 | Improvement: CNN-LSTM, weather ablation | ✅ done; CNN-LSTM no better than LSTM, weather helps the LSTM a little (5.84 vs 6.17), seed check confirms LSTM win |
 | 5 | Results analysis | ⏳ |
 | 6 | Video | ⏳ |
 

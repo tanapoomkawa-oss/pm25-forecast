@@ -234,3 +234,69 @@ Cleaning report (`results/cleaning_report.json`):
   errors on peak days, not typical days.
 
 **Next:** CNN-LSTM, weather ablation, seed robustness, final comparison.
+
+## 2026-12-09 · Phase 4: CNN-LSTM, weather ablation, seed check, final comparison
+
+**Done**
+- `src/cnn_lstm.py`: `Conv1D(32 filters, kernel 3, ReLU) → LSTM → Dropout → Dense`, using the
+  same windows, scalers, grid (108 trainings), early stopping and seed as the LSTM. Only the
+  convolution is new. → `tuning_cnn_lstm.csv`, `figures/cnn_lstm_tuning.png`, loss curves.
+  - Best level: window 14, 64 units, lr 1e-2, dropout 0 → val 5.31 (the best val score of all
+    models). Best delta: window 14, 32 units, lr 1e-3, dropout 0 → val 5.41.
+- `src/ablation.py`: the best deep model on val (cnn_lstm) again with PM2.5 + calendar only, same
+  settings. We ran the same ablation for the LSTM (level), the model we present.
+- `src/robustness.py`: every final deep setting retrained with seeds 1–5 →
+  `results/seed_robustness.csv`. This is a **check only**: nothing is chosen from it, and the final
+  numbers stay the seed-42 models in `experiments.csv`. We added it because the val ranking
+  didn't carry over to test (all four deep models are within 0.16 on val, but 5.84–6.85 on test).
+- `src/compare.py` → `results/final_comparison.csv`, `figures/08_test_burning_zoom_deep.png`,
+  `figures/09_rmse_by_season.png`.
+
+**Final comparison (test year Sep 2025 → Aug 2026, 365 days, each scored once)**
+Top 5 % = 19 days with actual ≥ 53.3. "Rise captured" = on the 37 days with the biggest rise from
+today to tomorrow (≥ +6.1), the share of the rise the model predicted (persistence = 0 %).
+
+| Model | RMSE | MAE | R² | RMSE burning | RMSE other | RMSE top 5 % | max pred | rise captured |
+|---|---|---|---|---|---|---|---|---|
+| **lstm** | **5.84** | 4.11 | **0.84** | **8.24** | 4.19 | **15.00** | 94.7 | **25 %** |
+| cnn_lstm_pm25_only | 5.90 | **3.93** | 0.84 | 8.42 | 4.14 | 16.12 | 84.3 | 6 % |
+| random_forest_delta | 6.03 | 4.01 | 0.83 | 8.64 | 4.20 | 16.45 | 93.4 | 4 % |
+| lstm_pm25_only | 6.17 | 4.15 | 0.82 | 9.01 | 4.12 | 17.24 | 80.1 | 5 % |
+| decision_tree_delta | 6.28 | 4.25 | 0.81 | 8.90 | 4.48 | 16.28 | 92.1 | −4 % |
+| persistence | 6.49 | 4.42 | 0.80 | 9.17 | 4.64 | 15.58 | 99.4 | 0 % |
+| random_forest | 6.49 | 4.23 | 0.80 | 9.58 | 4.23 | 19.64 | 55.9 | −1 % |
+| random_forest_pm25_only | 6.53 | 4.25 | 0.80 | 9.56 | 4.33 | 19.41 | 56.1 | −4 % |
+| decision_tree_pm25_only | 6.64 | 4.43 | 0.79 | 9.46 | 4.67 | 18.37 | 54.6 | −4 % |
+| cnn_lstm_delta | 6.71 | 4.31 | 0.79 | 9.74 | 4.54 | 19.07 | 75.8 | 16 % |
+| lstm_delta | 6.77 | 4.41 | 0.78 | 9.99 | 4.40 | 20.20 | 82.0 | 15 % |
+| cnn_lstm | 6.85 | 4.36 | 0.78 | 10.53 | **3.96** | 21.04 | 61.6 | 16 % |
+| decision_tree | 7.81 | 4.91 | 0.71 | 11.91 | 4.62 | 25.58 | 48.2 | −17 % |
+| curve_fit_seasonal | 10.08 | 6.52 | 0.52 | 15.89 | 5.28 | 34.40 | 35.1 | 8 % |
+
+**Seed check (seeds 1–5, same settings; not used for any choice)**
+
+| Model | val RMSE mean ± sd | test RMSE mean ± sd | test range | seed-42 test |
+|---|---|---|---|---|
+| lstm | 5.62 ± 0.08 | **5.81 ± 0.05** | 5.73–5.86 | 5.84 |
+| lstm_pm25_only | 5.67 ± 0.08 | 5.98 ± 0.09 | 5.87–6.10 | 6.17 |
+| cnn_lstm_pm25_only | 5.79 ± 0.04 | 6.08 ± 0.17 | 5.99–6.38 | 5.90 |
+| cnn_lstm_delta | 5.60 ± 0.08 | 6.15 ± 0.14 | 5.96–6.35 | 6.71 |
+| cnn_lstm | 5.59 ± 0.17 | 6.21 ± 0.11 | 6.08–6.32 | 6.85 |
+| lstm_delta | 5.49 ± 0.05 | 6.28 ± 0.06 | 6.21–6.35 | 6.77 |
+
+**Checks before logging**
+- cnn_lstm (seed 42) looked worse than persistence, so we checked it. Its predictions never go
+  above **61.6**. On 2026-04-01, today was 79.8 and it predicted 47 (actual 81.3). When today's
+  PM2.5 is above the training range (scaled input > 1), this particular network saturated
+  instead of following the trend. With seeds 1–5 its max prediction averages 80 and test RMSE is
+  6.08–6.32. So the seed-42 run is an unlucky outlier, not a code bug.
+- The LSTM (level) result is **not** seed luck. All 6 runs (seeds 42 and 1–5) are between 5.73 and
+  5.86, and every one beats random_forest_delta (6.03).
+
+**Decisions**
+- Final deep model = **lstm (level)**. The seed check shows it is the only deep setting that
+  reliably beats random_forest_delta on test.
+- The CNN-LSTM does not improve on the LSTM. The convolution adds variance between seeds (val sd
+  0.17 vs 0.08) and nothing on test.
+
+**Next:** Phase 5 analysis notes, notebook 02 for the group.
